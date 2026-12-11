@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pupillenreflex als Regelkreis</title>
+<meta name="claude:search" content="Interaktive Lernanwendung für Biologie Klasse 9 zum Pupillenreflex. Schülerinnen und Schüler messen in einem virtuellen Experiment den Pupillendurchmesser bei verschiedener Helligkeit, bauen per Drag-and-drop einen Regelkreis mit Regelgröße, Sollwert, Fühler, Regler, Stellglied und Störgröße und testen ihn in einer Live-Simulation. Comic-Design mit einer Eule als Tutor, Sprechblasen und dicken Konturen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning for 14-15-year-olds: playful comic, but every working part clear
+   IDEA a comic-book lab notebook: ink-outlined panels, halftone, speech bubbles from the owl tutor Lux
+   PICTURE a close-up of two eyes whose pupils react live to the light; later the live control loop with travelling signals
+   COLOUR white paper, black ink, sun yellow #ffcf2e, iris blue #2f6fe0, signal red #e8402f
+   TYPE Bangers for headings, Comic Neue for text
+   LAYOUT yellow header with station tabs; each station: tutor strip, then lab picture left and data right; stacks below 860px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#151826);--panel:light-dark(#ffffff,#222739);--ink:light-dark(#151515,#f2efe6);--line:light-dark(#151515,#e9e4d4);--mute:light-dark(#5a5a5a,#b9b5aa);--yel:#ffcf2e;--blue:light-dark(#2f6fe0,#6f9cff);--red:light-dark(#d8321f,#ff6a55);--green:light-dark(#178a46,#4fd08a);--soft:light-dark(#fff4c7,#3b3522);--sky:light-dark(#e6f0ff,#1f2d4d)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 "Comic Neue","Comic Sans MS",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Bangers,"Comic Neue",system-ui,sans-serif;font-weight:400;letter-spacing:.02em;line-height:1.05;margin:0}
+h2{font-size:clamp(30px,4vw,42px)}
+h3{font-size:24px;margin-bottom:8px}
+p{margin:0 0 10px}
+.top{background:var(--yel) radial-gradient(rgba(0,0,0,.13) 1.4px,transparent 1.6px) 0 0/11px 11px;border-bottom:4px solid #151515;color:#151515;padding:18px max(4vw,16px) 0}
+.topin{max-width:1240px;margin:0 auto}
+.top h1{font-size:clamp(38px,6vw,56px);text-shadow:3px 3px 0 #fff}
+.sub{margin:4px 0 16px;font-weight:700;font-size:18px}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.steps button{font:inherit;font-weight:700;font-size:16px;background:#fff;color:#151515;border:3px solid #151515;border-bottom:0;border-radius:12px 12px 0 0;padding:8px 14px;min-height:44px;cursor:pointer}
+.steps button[aria-current=true]{background:var(--bg);color:var(--ink);border-color:#151515;position:relative;top:4px;padding-bottom:12px}
+.steps .ok::after{content:"✓";display:inline-block;margin-left:6px;background:var(--green);color:#fff;border-radius:50%;width:22px;height:22px;line-height:22px;text-align:center;font-size:14px}
+main{max-width:1240px;margin:0 auto;padding:26px max(4vw,16px) 40px}
+.station{display:none}
+.station.on{display:block}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:14px}
+.head p{margin:0;color:var(--mute);font-weight:700}
+.tutor{display:flex;gap:14px;align-items:center;margin-bottom:22px}
+.owl{flex:none;width:104px}
+.owl svg{width:100%;height:auto;display:block}
+.bubble{position:relative;background:var(--panel);border:3px solid var(--line);border-radius:18px;padding:12px 18px;margin:0;box-shadow:4px 4px 0 var(--line);max-width:800px;font-size:18px}
+.bubble::before{content:"";position:absolute;left:-18px;top:26px;border:12px solid transparent;border-right:18px solid var(--line);border-left:0}
+.bubble::after{content:"";position:absolute;left:-12px;top:30px;border:8px solid transparent;border-right:13px solid var(--panel);border-left:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:3px solid var(--line);border-radius:14px;box-shadow:5px 5px 0 var(--line);padding:16px}
+.panel+.panel{margin-top:22px}
+.btn{font:inherit;font-weight:700;font-size:16px;min-height:44px;padding:8px 14px;border:3px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);box-shadow:3px 3px 0 var(--line);cursor:pointer}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
+.btn.main{background:var(--blue);color:#fff;border-color:#151515;box-shadow:3px 3px 0 #151515}
+.btn[aria-pressed=true]{background:var(--yel);color:#151515;border-color:#151515}
+.btn.small{min-height:36px;font-size:14px;padding:4px 10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.lab svg{width:100%;height:auto;display:block;border:3px solid var(--line);border-radius:12px}
+label.lbl{display:flex;justify-content:space-between;gap:10px;font-weight:700;margin-top:14px}
+output{font-weight:700;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:14px;border:3px solid var(--line);border-radius:10px;background:linear-gradient(90deg,#0d1230,#5a5f8a 40%,#ffe27a 80%,#fff8d0)}
+input[type=range]::-moz-range-track{height:10px;border:3px solid var(--line);border-radius:10px;background:linear-gradient(90deg,#0d1230,#5a5f8a 40%,#ffe27a 80%,#fff8d0)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:var(--yel);border:3px solid #151515}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--yel);border:3px solid #151515}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.status{margin-top:10px;font-weight:700;min-height:26px}
+.status.wait{color:var(--red)}
+.status.ready{color:var(--green)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:6px 8px;border-bottom:2px solid color-mix(in srgb,var(--line) 25%,transparent);text-align:left}
+th{font-size:14px}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.empty{color:var(--mute);font-style:italic}
+.fig{position:relative;height:270px;margin-top:6px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig.tall{height:380px}
+svg text{font-family:"Comic Neue",system-ui,sans-serif}
+.chart text{fill:var(--ink);font-size:13px;paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.q{margin-bottom:16px}
+.q h3{font-family:"Comic Neue",system-ui,sans-serif;font-weight:700;font-size:18px;letter-spacing:0;line-height:1.35}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;width:100%}
+.opt.right{background:color-mix(in srgb,var(--green) 22%,var(--panel));border-color:var(--green)}
+.opt.wrong{background:color-mix(in srgb,var(--red) 18%,var(--panel));border-color:var(--red)}
+.fbk{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--soft);font-weight:700}
+.fbk:empty{display:none}
+.chain{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@media(max-width:760px){.chain{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.chain figure{margin:0;border:3px solid var(--line);border-radius:12px;padding:8px;background:var(--panel);box-shadow:3px 3px 0 var(--line)}
+.chain svg{width:100%;height:auto;display:block;background:var(--sky);border-radius:8px}
+.chain figcaption{font-size:15px;font-weight:700;margin-top:6px;line-height:1.3}
+.muscles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:10px}
+.muscles figure{margin:0;text-align:center}
+.muscles svg{width:min(190px,100%);height:auto}
+.muscles figcaption{font-weight:700;font-size:15px}
+.loopwrap{overflow-x:auto;padding:6px 10px 14px}
+.loop{position:relative;aspect-ratio:1000/640;min-width:720px;max-width:1000px;margin:0 auto}
+.loop svg.arrows{position:absolute;inset:0;width:100%;height:100%;overflow:visible;color:var(--line)}
+.ar{fill:none;stroke:currentColor;stroke-width:5}
+.ar.cut{stroke:var(--red);stroke-dasharray:10 10}
+.dot{fill:var(--yel);stroke:#151515;stroke-width:3}
+.fb circle{fill:var(--soft);stroke:currentColor;stroke-width:4}
+.fb path{fill:none;stroke:currentColor;stroke-width:5}
+.fb text{fill:var(--ink);font-family:Bangers,system-ui;font-size:64px;text-anchor:middle}
+.fb .cap{font-family:"Comic Neue",system-ui;font-size:19px;font-weight:700}
+.box{position:absolute;border:3px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:4px 4px 0 var(--line);padding:5px 7px;display:flex;flex-direction:column;gap:3px;font-size:14px;line-height:1.2}
+.box .role{font-family:Bangers,system-ui;font-weight:400;font-size:19px;color:var(--blue);line-height:1}
+.box.fixed{background:var(--sky)}
+.box .val{font-size:13px;color:var(--red);font-weight:700}
+.slot{cursor:pointer}
+.slot .fill{flex:1;border:2px dashed var(--mute);border-radius:8px;display:flex;align-items:center;justify-content:center;padding:3px;text-align:center;color:var(--mute);font-size:13px}
+.slot.hover .fill{background:var(--soft);border-color:var(--ink)}
+.slot.ok{border-color:var(--green);box-shadow:4px 4px 0 var(--green)}
+.slot.bad{border-color:var(--red);box-shadow:4px 4px 0 var(--red)}
+.live .fill{font-weight:700}
+.alab{position:absolute;font-size:14px;font-weight:700;white-space:nowrap;background:var(--bg);padding:0 4px;border-radius:4px;transform:translate(-50%,-50%)}
+.alab.l{transform:translate(0,-50%)}
+.note{position:absolute;left:1%;top:1.5%;width:19%;font-size:14px;color:var(--mute);font-weight:700}
+.card{font:inherit;display:inline-block;background:var(--yel);color:#151515;border:3px solid #151515;border-radius:10px;padding:8px 12px;font-weight:700;font-size:16px;box-shadow:3px 3px 0 #151515;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;text-align:center;line-height:1.2}
+.fill .card{padding:3px 5px;font-size:13px;box-shadow:none;width:100%;border-width:2px}
+.card.sel{outline:4px solid var(--red);outline-offset:2px}
+.ghost{position:fixed;pointer-events:none;z-index:50;transform:translate(-50%,-50%) rotate(-3deg);box-shadow:6px 6px 0 #151515}
+.tray{display:flex;flex-wrap:wrap;gap:10px;padding:14px;min-height:76px;border:3px dashed var(--mute);border-radius:14px;margin-top:14px;align-content:flex-start}
+.tray:empty::before{content:"Alle Karten sind verteilt.";color:var(--mute);font-style:italic}
+.lock{text-align:center;padding:40px 16px}
+.legend{font-size:14px;color:var(--mute);margin-top:6px}
+.merke{background:var(--soft);border:3px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:5px 5px 0 var(--line);margin-top:22px}
+.merke h3{font-size:30px}
+.foot{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 40px;font-size:14px;color:var(--mute)}
+@media(max-width:600px){.owl{width:74px}.bubble{font-size:16px;padding:10px 12px}.tutor{align-items:flex-start}th,td{padding:5px 4px}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.rchip{font:inherit;font-family:Bangers,system-ui;font-size:20px;letter-spacing:.02em;background:var(--sky);color:var(--ink);border:3px solid var(--line);border-radius:10px;padding:5px 12px;box-shadow:3px 3px 0 var(--line);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;min-height:44px}
+.rchip.ghost{box-shadow:6px 6px 0 #151515}
+.canvaswrap{overflow-x:auto;margin-top:16px;padding-bottom:6px}
+.canvas{position:relative;min-width:760px;height:600px;border:3px dashed var(--mute);border-radius:14px;background-image:radial-gradient(color-mix(in srgb,var(--ink) 20%,transparent) 1.2px,transparent 1.5px);background-size:22px 22px}
+.canvas.drop{background-color:var(--soft)}
+#esvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;color:var(--line);pointer-events:none}
+.edge{fill:none;stroke:var(--line);stroke-width:4}
+.edge.ok{stroke:var(--green)}
+.edge.bad{stroke:var(--red);stroke-dasharray:9 6}
+.hit{fill:none;stroke:transparent;stroke-width:20;cursor:pointer;pointer-events:stroke}
+.chint[hidden]{display:none}
+.chint{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-weight:700;pointer-events:none;text-align:center;padding:20px}
+.node{position:absolute;width:184px;background:var(--panel);border:3px solid var(--line);border-radius:12px;box-shadow:4px 4px 0 var(--line);padding:4px 6px 6px}
+.node.ok{border-color:var(--green);box-shadow:4px 4px 0 var(--green)}
+.node.bad{border-color:var(--red);box-shadow:4px 4px 0 var(--red)}
+.node.src{outline:4px solid var(--yel);outline-offset:2px}
+.node.hover .fill{background:var(--soft);border-color:var(--ink)}
+.nh{display:flex;align-items:center;gap:4px;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
+.nh b{flex:1;font-family:Bangers,system-ui;font-weight:400;font-size:17px;overflow-wrap:anywhere;color:var(--blue);line-height:1.1}
+.nb{font:inherit;font-weight:700;font-size:18px;width:34px;height:34px;flex:none;border:2px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer;padding:0;touch-action:none;line-height:1}
+.nb.ar{background:var(--yel);color:#151515;border-color:#151515}
+.node .fill{min-height:46px;margin-top:4px;border:2px dashed var(--mute);border-radius:8px;display:flex;align-items:center;justify-content:center;padding:3px;text-align:center;color:var(--mute);font-size:13px}
+.lex dt{font-family:Bangers,system-ui;font-size:21px;color:var(--blue);margin-top:12px;letter-spacing:.02em}
+.lex dd{margin:0}
+.lex .bsp{display:block;color:var(--mute);font-size:15px}
+.hbox{border:3px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px;background:var(--soft)}
+.hbox h4{margin:0 0 6px;font-size:18px}
+.hbox ul{margin:0;padding-left:20px}
+.hbox svg{width:100%;height:auto;display:block;background:var(--panel);border-radius:8px;margin:6px 0}
+#cfb{margin-top:14px}
+@media(prefers-reduced-motion:reduce){.dot{display:none}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="topin">
+  <h1>Das Pupillen-Labor</h1>
+  <p class="sub">Entdecke den Pupillenreflex als Regelkreis: experimentieren, auswerten, Regelkreis bauen, testen.</p>
+  <nav class="steps" id="steps" aria-label="Stationen">
+   <button data-s="experiment">Station 1: Experiment</button>
+   <button data-s="auswerten">Station 2: Auswerten</button>
+   <button data-s="regelkreis">Station 3: Regelkreis bauen</button>
+   <button data-s="simulation">Station 4: Simulation</button>
+  </nav>
+ </div>
+</header>
+<main>
+ <section class="station" id="st-experiment">
+  <div class="head"><h2>Station 1: Wie reagiert die Pupille auf Licht?</h2></div>
+  <div class="tutor"><div class="owl"></div><p class="bubble" id="tb-experiment"></p></div>
+  <div class="grid2">
+   <div class="panel lab">
+    <svg id="labsvg" viewBox="0 0 640 300" role="img" aria-label="Zwei Augen einer Versuchsperson mit Messlineal unter dem rechten Auge"></svg>
+    <label class="lbl" for="lux">Raumhelligkeit <output id="luxv"></output></label>
+    <input type="range" id="lux" min="0" max="100" step="0.5">
+    <div class="presets" id="presets"></div>
+    <div class="row">
+     <button class="btn" id="torch" aria-pressed="false">Taschenlampe ins linke Auge</button>
+     <button class="btn main" id="measure">Rechte Pupille messen</button>
+    </div>
+    <p class="status" id="labstat"></p>
+   </div>
+   <div class="panel">
+    <h3>Messprotokoll</h3>
+    <div class="scroll"><table id="mtab"><thead><tr><th>Nr.</th><th>Raumhelligkeit</th><th>Taschenlampe links</th><th>Pupille rechts</th><th></th></tr></thead><tbody></tbody></table></div>
+    <p class="empty" id="mempty">Noch keine Messwerte. Stelle eine Helligkeit ein, warte, bis die Pupille ruhig ist, und miss.</p>
+    <h3 style="margin-top:14px">Diagramm</h3>
+    <div class="fig"><svg id="msvg" class="chart"></svg></div>
+    <p class="legend">Blaue Punkte: nur Raumlicht. Rote Ringe: zusätzlich Taschenlampe im linken Auge. Die Helligkeitsachse ist logarithmisch: Jeder Strich ist 10-mal heller als der vorige.</p>
+    <div class="row"><button class="btn small" id="mclear">Messreihe löschen</button></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="station" id="st-auswerten">
+  <div class="head"><h2>Station 2: Was bedeuten deine Messwerte?</h2></div>
+  <div class="tutor"><div class="owl"></div><p class="bubble" id="tb-auswerten"></p></div>
+  <div id="qs"></div>
+  <div class="panel" id="chainp">
+   <h3>Der Weg der Information</h3>
+   <div id="chainwrap"></div>
+  </div>
+  <div class="panel">
+   <h3>Zwei Muskeln in der Iris</h3>
+   <p>Die Iris (Regenbogenhaut) enthält zwei Muskeln, die als Gegenspieler arbeiten.</p>
+   <div class="muscles">
+    <figure><svg viewBox="0 0 200 200" id="m1"></svg><figcaption>Ringmuskel zieht sich zusammen: Pupille wird eng</figcaption></figure>
+    <figure><svg viewBox="0 0 200 200" id="m2"></svg><figcaption>Radiärmuskel zieht sich zusammen: Pupille wird weit</figcaption></figure>
+   </div>
+  </div>
+ </section>
+
+ <section class="station" id="st-regelkreis">
+  <div class="head"><h2>Station 3: Modelliere den Regelkreis</h2></div>
+  <div class="tutor"><div class="owl"></div><p class="bubble" id="tb-regelkreis"></p></div>
+  <div class="panel">
+   <h3>Regelkreis-Elemente</h3>
+   <div class="chips" id="roles" aria-label="Regelkreis-Elemente"></div>
+   <h3 style="margin-top:12px">Begriffe aus dem Experiment</h3>
+   <div class="tray" id="tray" aria-label="Kartenablage"></div>
+   <div class="canvaswrap"><div class="canvas" id="canvas"><svg id="esvg" aria-hidden="true"><defs><marker id="ehd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker><marker id="ehd2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g id="edges"></g><line id="tmpline" stroke="var(--red)" stroke-width="4" stroke-dasharray="8 6" style="display:none"/></svg><div class="chint" id="chint">Deine Arbeitsfläche: Ziehe Regelkreis-Elemente hierher oder tippe sie an.</div></div></div>
+   <p class="legend">So geht's: Element auf die Fläche ziehen, Begriff auf das Element legen. Für einen Pfeil ziehst du vom gelben Pfeil-Knopf zum Ziel-Element (oder tippst den Knopf und dann das Ziel an). Einen Pfeil antippen löscht ihn. Elemente lassen sich an ihrem Namen verschieben.</p>
+   <div class="row">
+    <button class="btn main" id="check">Modell prüfen</button>
+    <button class="btn" id="lreset">Arbeitsfläche leeren</button>
+   </div>
+   <div class="fbk" id="cfb"></div>
+  </div>
+  <div class="grid2" style="margin-top:24px">
+   <div class="panel lex"><h3>Lexikon: Elemente eines Regelkreises</h3><p class="legend">Zum Vergleich steht jeweils ein Beispiel aus der Technik dabei: die Zimmerheizung mit Thermostat.</p><dl id="lex"></dl></div>
+   <div class="panel"><h3>Gestufte Hilfen</h3><p>Versuche es zuerst allein. Wenn du nicht weiterkommst, hol dir die nächste Hilfe. Jede Hilfe verrät etwas mehr.</p><div id="helps"></div><div class="row"><button class="btn" id="nexthelp">Hilfe 1 anzeigen</button></div></div>
+  </div>
+ </section>
+ </section>
+
+ <section class="station" id="st-simulation">
+  <div class="head"><h2>Station 4: Teste deinen Regelkreis</h2></div>
+  <div class="tutor"><div class="owl"></div><p class="bubble" id="tb-simulation"></p></div>
+  <div id="simlock" class="panel lock" hidden>
+   <h3>Noch gesperrt</h3>
+   <p>Die Simulation läuft mit deinem Regelkreis. Baue ihn zuerst in Station 3 vollständig und richtig.</p>
+   <button class="btn main" data-go="regelkreis">Zu Station 3</button>
+  </div>
+  <div id="simbody">
+   <div class="grid2">
+    <div class="panel lab">
+     <svg id="simsvg" viewBox="0 0 320 200" role="img" aria-label="Auge in der Simulation"></svg>
+     <label class="lbl" for="slux">Umgebungshelligkeit (Störgröße) <output id="sluxv"></output></label>
+     <input type="range" id="slux" min="0" max="100" step="0.5">
+     <div class="presets" id="spresets"></div>
+     <div class="row">
+      <button class="btn" id="nerve" aria-pressed="false">Sehnerv blockieren</button>
+      <button class="btn" id="drops" aria-pressed="false">Augentropfen geben</button>
+      <button class="btn small" id="snorm">Normalzustand</button>
+     </div>
+    </div>
+    <div class="panel">
+     <h3>Messkurven der letzten 25 Sekunden</h3>
+     <div class="fig tall"><svg id="ssvg" class="chart"></svg></div>
+     <p class="legend">Grau gestrichelt: So viel Licht käme auf die Netzhaut, wenn die Pupille immer 4 mm weit bliebe.</p>
+    </div>
+   </div>
+   <div class="panel">
+    <h3>Dein Regelkreis live</h3>
+    <div class="loopwrap"><div class="loop live" id="loopL"></div></div>
+   </div>
+   <h2 style="margin:30px 0 14px">Testaufträge</h2>
+   <div id="tasks"></div>
+   <div class="merke" id="merke"></div>
+  </div>
+ </section>
+</main>
+<div class="foot">
+ <p>Hinweis für Lehrkräfte: Die Simulation nutzt ein vereinfachtes Modell (Pupillendurchmesser etwa 2 bis 8 mm, Reaktionszeit etwa 0,25 s, Verengung schneller als Erweiterung). Der Fortschritt wird nur in diesem Browser gespeichert.</p>
+ <button class="btn small" id="resetall">Alles zurücksetzen</button>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const SOLL=3.1,K=0.9,D0=4,DMIN=1.8,DMAX=8,DELAY=0.25,TORCH=20000,SPAN=25;
+const area=d=>Math.PI*d*d/4;
+const cmd=I=>clamp(D0-K*(Math.log10(Math.max(I,1e-6))-SOLL),DMIN,DMAX);
+const v2L=v=>10**(v/100*6-1), L2v=L=>(Math.log10(L)+1)/6*100;
+const de=n=>n.toLocaleString('de-DE');
+const fmtL=L=>de(Number(L.toPrecision(2)))+' lx';
+const fmtMM=d=>d.toFixed(1).replace('.',',')+' mm';
+const fac=x=>de(Number((10**Math.abs(x)).toPrecision(2)));
+
+const PRESETS=[['Mondnacht',0.2],['Wohnzimmer',100],['Klassenraum',500],['Bewölkter Tag',10000],['Sonne',100000]];
+const SPRESETS=[['Dunkel',0.2],['Zimmer',100],['Sonne',100000]];
+const BOX={
+ stoer:{x:580,y:10,w:230,h:105,role:'Störgröße'},
+ strecke:{x:580,y:165,w:230,h:115,role:'Regelstrecke',fixed:'Auge: Licht fällt durch die Pupille auf die Netzhaut'},
+ stell:{x:220,y:165,w:230,h:115,role:'Stellglied'},
+ groesse:{x:845,y:300,w:150,h:130,role:'Regelgröße'},
+ fuehler:{x:580,y:490,w:230,h:115,role:'Fühler (Rezeptor)'},
+ regler:{x:220,y:490,w:230,h:115,role:'Regler'},
+ soll:{x:10,y:490,w:160,h:115,role:'Sollwert'}
+};
+const ARROWS=[
+ {id:'ad',d:'M695 115 V160'},
+ {id:'ag',d:'M450 222 H574',lab:'Stellgröße',x:514,y:196},
+ {id:'ar',d:'M810 222 H920 V294'},
+ {id:'af',d:'M920 430 V547 H816'},
+ {id:'ai',d:'M580 547 H456',lab:'Istwert',x:515,y:521},
+ {id:'an',d:'M335 490 V286',lab:'Nervenimpulse',x:347,y:385,l:1},
+ {id:'as',d:'M170 547 H214'}
+];
+const CARDS={
+ c1:{t:'Änderung der Umgebungshelligkeit',k:'stoer'},
+ c2:{t:'Irismuskulatur (Ring- und Radiärmuskel)',k:'stell'},
+ c3:{t:'Lichtmenge auf der Netzhaut',k:'groesse'},
+ c4:{t:'Lichtsinneszellen der Netzhaut',k:'fuehler'},
+ c5:{t:'Gehirn (Mittelhirn)',k:'regler'},
+ c6:{t:'optimale Lichtmenge für die Netzhaut',k:'soll'},
+ c7:{t:'Auge: Licht fällt durch die Pupille auf die Netzhaut',k:'strecke'},
+ x1:{t:'Pupillenweite',hint:'„Pupillenweite“ ist kein Bauteil, sondern die Stellgröße: Das Stellglied verändert sie. Sie gehört an den Pfeil zwischen Stellglied und Regelstrecke.'},
+ x2:{t:'Augenlinse',hint:'Die Augenlinse bricht das Licht, damit ein scharfes Bild entsteht. Mit der Pupillenreaktion hat sie nichts zu tun.'},
+ x3:{t:'Sehnerv',hint:'Der Sehnerv leitet die Meldung der Lichtsinneszellen zum Gehirn weiter. Er ist die Leitung für den Istwert, aber kein eigenes Bauteil des Regelkreises.'}
+};
+const ORDER=['c3','x2','c5','c7','c1','x1','c4','c6','x3','c2'];
+const SLOTS=['stoer','stell','groesse','fuehler','regler','soll'];
+const SLOT_HINT={
+ stoer:'Die Störgröße wirkt von außen und verändert die Regelgröße. Was hast du im Experiment mit dem Schieberegler verändert?',
+ stell:'Das Stellglied führt den Befehl des Reglers aus und verändert die Pupille. Welche Teile der Iris können sich zusammenziehen?',
+ groesse:'Die Regelgröße soll möglichst gleich bleiben. Wovon soll nicht zu viel und nicht zu wenig ankommen, und wo?',
+ fuehler:'Der Fühler misst die Regelgröße. Welche Zellen im Auge registrieren Licht?',
+ regler:'Der Regler vergleicht Istwert und Sollwert und gibt Befehle. Denk an die Taschenlampe: Wer steuert beide Augen gleichzeitig?',
+ soll:'Der Sollwert ist der Zielwert, den der Körper anstrebt.'
+};
+const QS=[
+ {id:'q1',q:'Was zeigt deine Messreihe?',o:['Je heller es ist, desto kleiner wird die Pupille.','Je heller es ist, desto größer wird die Pupille.','Die Pupille bleibt immer gleich groß.'],c:0,e:'Genau: Bei viel Licht verengt sich die Pupille, im Dunkeln erweitert sie sich, etwa zwischen 2 mm und 8 mm.'},
+ {id:'q2',q:'Welche Folge hat eine enge Pupille bei hellem Licht?',o:['Es fällt mehr Licht auf die Netzhaut.','Es fällt weniger Licht auf die Netzhaut, sie wird vor Blendung geschützt.','Das Bild wird farbiger.'],c:1,e:'Richtig: Die Pupille ist die Öffnung, durch die Licht ins Auge fällt. Ist sie enger, gelangt weniger Licht auf die Netzhaut.'},
+ {id:'q3',q:'Die Taschenlampe hat nur ins linke Auge geleuchtet. Was hast du am rechten Auge beobachtet?',o:['Nichts, nur das beleuchtete Auge reagiert.','Die rechte Pupille wurde ebenfalls enger.','Die rechte Pupille wurde weiter.'],c:1,e:'Stimmt: Beide Pupillen reagieren gemeinsam. Die Reaktion des nicht beleuchteten Auges heißt konsensuelle Pupillenreaktion.'},
+ {id:'q4',q:'Was folgerst du daraus, dass beide Augen reagieren?',o:['Jede Iris misst das Licht selbst.','Die Information gelangt über Nerven ins Gehirn, das beide Augen gleichzeitig steuert.','Das Licht wandert durch den Kopf ins andere Auge.'],c:1,e:'Genau: Lichtsinneszellen der Netzhaut melden die Helligkeit über den Sehnerv an das Gehirn (Mittelhirn). Von dort laufen Nervenimpulse zu den Irismuskeln beider Augen.'},
+ {id:'q5',q:'Ändere in Station 1 die Helligkeit plötzlich und beobachte genau. Wie reagiert die Pupille?',o:['Sofort, ganz ohne Verzögerung.','Nach einer kurzen Verzögerung. Enger wird sie schneller, als sie wieder weit wird.','Erst nach etwa einer Minute.'],c:1,e:'Richtig: Die Meldung muss erst über Nerven zum Gehirn und zurück zur Iris. Darum gibt es eine kurze Reaktionszeit von etwa 0,2 bis 0,5 Sekunden.'}
+];
+const TASKS=[
+ {id:'t1',q:'Es wird plötzlich sehr hell (Störgröße). Was passiert mit der Regelgröße, der Lichtmenge auf der Netzhaut?',o:['Sie steigt sprunghaft an und sinkt dann wieder ein Stück in Richtung Sollwert.','Sie bleibt die ganze Zeit genau gleich.','Sie steigt an und bleibt so hoch, wie wenn die Pupille gar nicht reagieren würde.'],c:0,run:'hell',e:'Die Störgröße erhöht zuerst die Lichtmenge auf der Netzhaut. Nach der Reaktionszeit verengt sich die Pupille und verringert die Lichtmenge wieder: Der Abweichung wird entgegengesteuert. Ganz zurück zum Sollwert schafft es die Pupille bei großen Sprüngen nicht, denn ihre Fläche lässt sich nur etwa um den Faktor 16 verändern. Den Rest gleicht die Netzhaut selbst durch Anpassung (Adaptation) aus.'},
+ {id:'t2',q:'Der Sehnerv ist geschädigt: Der Regler erhält keinen Istwert mehr. Was passiert, wenn es hell wird?',o:['Die Pupille verengt sich ganz normal.','Die Pupille bleibt weit und reagiert nicht. Viel zu viel Licht erreicht die Netzhaut.','Die Pupille wird sofort ganz eng.'],c:1,run:'nerv',e:'Ohne Signal vom Fühler „weiß“ der Regler nicht, wie hell es ist. Die Pupille bleibt weit und lichtstarr. Der Kreis ist unterbrochen, es gibt keine Rückkopplung mehr.'},
+ {id:'t3',q:'Beim Augenarzt bekommst du Tropfen, die den Ringmuskel der Iris lähmen. Was passiert im hellen Licht?',o:['Die Pupille bleibt weit, man ist stark geblendet.','Die Pupille wird enger als sonst.','Nichts ändert sich.'],c:0,run:'tropfen',e:'Der Regler schickt zwar den Befehl „verengen“, aber das Stellglied kann ihn nicht ausführen. Der Radiärmuskel zieht die Pupille weit. Deshalb darf man nach solchen Tropfen einige Stunden nicht Auto fahren und trägt am besten eine Sonnenbrille.'},
+ {id:'t4',q:'Warum spricht man beim Pupillenreflex von negativer Rückkopplung?',o:['Weil die Pupille immer kleiner wird.','Weil eine Abweichung vom Sollwert eine Gegenreaktion auslöst, die diese Abweichung verkleinert.','Weil der Reflex dem Auge schadet.'],c:1,run:null,e:'Mehr Licht führt zu einer engeren Pupille und damit zu weniger Licht. Weniger Licht führt zu einer weiteren Pupille und damit zu mehr Licht. Die Reaktion wirkt der Störung immer entgegen: negative Rückkopplung.'}
+];
+const MERKE='<h3>Merke</h3><p>Der Pupillenreflex ist ein <b>Regelkreis mit negativer Rückkopplung</b>. Die <b>Regelgröße</b> ist die Lichtmenge auf der Netzhaut. Die <b>Lichtsinneszellen der Netzhaut</b> (Fühler) melden den Istwert über den Sehnerv an das <b>Mittelhirn</b> (Regler). Es vergleicht den Istwert mit dem <b>Sollwert</b> und schickt über Nerven Impulse an die <b>Irismuskulatur</b> (Stellglied).</p><p>Bei zu viel Licht zieht sich der <b>Ringmuskel</b> zusammen und die Pupille wird enger. Bei zu wenig Licht zieht der <b>Radiärmuskel</b> die Pupille weit. So wird eine Änderung der Umgebungshelligkeit (<b>Störgröße</b>) teilweise ausgeglichen, aber nur innerhalb der Grenzen der Pupillenweite von etwa 2 bis 8 mm.</p>';
+
+const TB={
+ experiment:'Hallo, ich bin Lux! Eulen sehen nachts super, dank riesiger Pupillen. Untersuche, wie sich die Pupille eines Menschen bei verschiedener Helligkeit verhält. Stelle eine Helligkeit ein, warte, bis die Pupille ruhig ist, und miss. Sammle mindestens 6 Messwerte, von ganz dunkel bis ganz hell.',
+ auswerten:'Jetzt wird ausgewertet! Beantworte die Fragen mit Hilfe deiner Messwerte. Wenn du unsicher bist, geh zurück zu Station 1 und probiere es noch einmal aus.',
+ regelkreis:'Jetzt modellierst du selbst! Ziehe die Regelkreis-Elemente, die du brauchst, auf die Arbeitsfläche. Lege auf jedes Element den passenden Begriff aus deinem Experiment und verbinde die Elemente mit Pfeilen. Achtung: Nicht alle Karten gehören in den Regelkreis. Was die Elemente bedeuten, steht unten im Lexikon.',
+ simulation:'Jetzt steuert dein Regelkreis das Auge! Verändere die Helligkeit und beobachte die drei Kurven und die Signale im Regelkreis. Bearbeite dann die Testaufträge unten: erst vermuten, dann testen.'
+};
+
+let S=fresh();
+function fresh(){return {meas:[],model:{nodes:{},edges:[]},help:0,q:{},tasks:{},checks:0,loopOk:false,st:'experiment'}}
+function save(){try{localStorage.setItem('pupillenlabor-v2',JSON.stringify(S))}catch(e){}}
+function say(st,t){const b=$('#tb-'+st);if(b)b.textContent=t}
+
+/* ---------- Owl tutor ---------- */
+function owlSVG(){return `<svg viewBox="0 0 120 132" aria-hidden="true"><g stroke="#151515" stroke-width="3" stroke-linejoin="round">
+<path d="M26 30 L18 6 L44 22Z M94 30 L102 6 L76 22Z" fill="#9b5f2c"/>
+<ellipse cx="60" cy="74" rx="46" ry="52" fill="#b9743a"/>
+<path d="M18 70 Q4 96 26 116 Q30 92 30 74Z M102 70 Q116 96 94 116 Q90 92 90 74Z" fill="#8e5328"/>
+<ellipse cx="60" cy="90" rx="28" ry="32" fill="#f6dba6"/>
+<path d="M46 84 q4 5 8 0 M60 92 q4 5 8 0 M50 104 q4 5 8 0 M64 110 q-4 5 -8 0" fill="none" stroke-width="2"/>
+<circle cx="40" cy="50" r="21" fill="#fff"/><circle cx="80" cy="50" r="21" fill="#fff"/>
+<circle cx="40" cy="50" r="16" fill="#ffc928"/><circle cx="80" cy="50" r="16" fill="#ffc928"/>
+<circle class="owlp" cx="40" cy="50" r="8" fill="#111" stroke="none"/><circle class="owlp" cx="80" cy="50" r="8" fill="#111" stroke="none"/>
+<path d="M54 64 L66 64 L60 76Z" fill="#f29d1e"/>
+<path d="M44 124 l-4 6 M50 124 l0 7 M70 124 l0 7 M76 124 l4 6" stroke="#f29d1e" stroke-linecap="round"/>
+</g><circle cx="45" cy="44" r="4" fill="#fff"/><circle cx="85" cy="44" r="4" fill="#fff"/></svg>`}
+$$('.owl').forEach(o=>o.innerHTML=owlSVG());
+
+/* ---------- Eye drawing ---------- */
+function eyeG(p,cx,cy){
+ let lines='';
+ for(let i=0;i<30;i++){const a=i/30*2*Math.PI,c=Math.cos(a),s=Math.sin(a);lines+=`<line x1="${(cx+c*12).toFixed(1)}" y1="${(cy+s*12).toFixed(1)}" x2="${(cx+c*56).toFixed(1)}" y2="${(cy+s*56).toFixed(1)}"/>`}
+ const alm=`M${cx-118} ${cy} Q${cx} ${cy-108} ${cx+118} ${cy} Q${cx} ${cy+96} ${cx-118} ${cy}Z`;
+ return `<clipPath id="${p}c"><path d="${alm}"/></clipPath>
+ <path d="M${cx-112} ${cy-62} Q${cx} ${cy-112} ${cx+112} ${cy-66}" fill="none" stroke="#5a3a22" stroke-width="13" stroke-linecap="round"/>
+ <path d="${alm}" fill="#fbfbf8"/>
+ <g clip-path="url(#${p}c)">
+  <circle cx="${cx}" cy="${cy}" r="60" fill="#3b7be6"/>
+  <g stroke="#1d4fb0" stroke-width="3" opacity=".75">${lines}</g>
+  <circle cx="${cx}" cy="${cy}" r="58" fill="none" stroke="#173f8f" stroke-width="7"/>
+  <circle id="${p}p" cx="${cx}" cy="${cy}" r="20" fill="#0b0b0f"/>
+  <circle cx="${cx+20}" cy="${cy-22}" r="9" fill="#fff" opacity=".92"/>
+  <path d="M${cx-118} ${cy} Q${cx} ${cy-108} ${cx+118} ${cy} Q${cx} ${cy-84} ${cx-118} ${cy}Z" fill="#000" opacity=".16"/>
+ </g>
+ <path d="${alm}" fill="none" stroke="#151515" stroke-width="5"/>
+ <path d="M${cx-96} ${cy-34} Q${cx} ${cy-100} ${cx+96} ${cy-34}" fill="none" stroke="#151515" stroke-width="3" opacity=".45"/>`;
+}
+function rulerG(cx,y){
+ let t=`<rect x="${cx-66}" y="${y}" width="132" height="30" rx="4" fill="#fff8d8" stroke="#151515" stroke-width="2.5"/>`;
+ for(let i=0;i<=12;i++){const x=cx-60+i*10;t+=`<line x1="${x}" y1="${y}" x2="${x}" y2="${y+(i%2?7:12)}" stroke="#151515" stroke-width="1.6"/>`;if(i%2==0)t+=`<text x="${x}" y="${y+25}" font-size="11" text-anchor="middle" fill="#151515">${i}</text>`}
+ return t;
+}
+$('#labsvg').innerHTML=`<rect width="640" height="300" fill="#e7b18b"/>
+ <path d="M318 120 Q300 214 330 240" fill="none" stroke="#c98d63" stroke-width="5" stroke-linecap="round"/>
+ ${eyeG('le',165,132)}${eyeG('re',475,132)}
+ <rect id="dark" width="640" height="300" fill="#050816" opacity="0"/>
+ <g id="torchg" style="display:none"><polygon points="62,258 98,286 230,176 128,96" fill="#fff6a8" opacity=".55"/>
+ <g transform="rotate(-42 60 272)"><rect x="8" y="262" width="58" height="22" rx="5" fill="#3a3f4a" stroke="#151515" stroke-width="3"/><rect x="64" y="256" width="16" height="34" rx="3" fill="#c9ccd3" stroke="#151515" stroke-width="3"/></g></g>
+ <line id="bl" x1="0" y1="132" x2="0" y2="236" stroke="#d8321f" stroke-width="2.5" stroke-dasharray="5 4"/>
+ <line id="br" x1="0" y1="132" x2="0" y2="236" stroke="#d8321f" stroke-width="2.5" stroke-dasharray="5 4"/>
+ ${rulerG(475,236)}
+ <text id="read" x="548" y="258" font-size="20" font-weight="700" fill="#d8321f" stroke="#fff" stroke-width="5" paint-order="stroke"></text>
+ <text x="165" y="226" font-size="17" font-weight="700" text-anchor="middle" fill="#151515" stroke="#fff" stroke-width="4" paint-order="stroke">linkes Auge</text>
+ <text x="475" y="290" font-size="15" font-weight="700" text-anchor="middle" fill="#151515" stroke="#fff" stroke-width="4" paint-order="stroke">rechtes Auge, Lineal in mm</text>`;
+$('#simsvg').innerHTML=`<rect width="320" height="200" fill="#e7b18b"/>${eyeG('se',160,98).replace(/stroke-width="13"/,'stroke-width="11"')}<rect id="sdark" width="320" height="200" fill="#050816" opacity="0"/>
+ <text id="sread" x="160" y="190" font-size="17" font-weight="700" text-anchor="middle" fill="#151515" stroke="#fff" stroke-width="5" paint-order="stroke"></text>
+ <text id="sfault" x="160" y="22" font-size="15" font-weight="700" text-anchor="middle" fill="#d8321f" stroke="#fff" stroke-width="5" paint-order="stroke"></text>`;
+
+/* ---------- Models ---------- */
+function mkDelay(){const q=[];return{push(t,v){q.push([t,v]);while(q.length>2&&q[1][0]<=t-DELAY)q.shift()},get(t){let v=q.length?q[0][1]:null;for(const [tt,vv] of q){if(tt<=t-DELAY)v=vv;else break}return v}}}
+function eqD(f){let d=4;for(let i=0;i<60;i++)d=cmd(f(d));return d}
+function stepD(d,tg,dt){const tau=tg<d?0.35:1.5;return d+(tg-d)*(1-Math.exp(-dt/tau))}
+const lab={L:100,torch:false,dl:mkDelay(),d:0};
+lab.d=eqD(d=>100*area(d));
+const labDrive=d=>((lab.L+(lab.torch?TORCH:0))*area(d)+lab.L*area(d))/2;
+const sim={L:100,nerve:false,drops:false,dl:mkDelay(),d:0,hist:[],acc:0};
+sim.d=eqD(d=>100*area(d));
+function simTarget(t){if(sim.drops)return 7.8;if(sim.nerve)return DMAX;const I=sim.dl.get(t);return cmd(I==null?sim.L*area(sim.d):I)}
+
+/* ---------- Station 1 ---------- */
+$('#presets').innerHTML=PRESETS.map(([n,v])=>`<button class="btn small" data-l="${v}">${n}</button>`).join('');
+$('#spresets').innerHTML=SPRESETS.map(([n,v])=>`<button class="btn small" data-sl="${v}">${n}</button>`).join('');
+function setLab(L){lab.L=clamp(L,0.1,100000);$('#lux').value=L2v(lab.L);$('#luxv').textContent=fmtL(lab.L)}
+$('#lux').addEventListener('input',e=>setLab(v2L(+e.target.value)));
+$('#presets').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)setLab(+b.dataset.l)});
+$('#torch').addEventListener('click',()=>{lab.torch=!lab.torch;$('#torch').setAttribute('aria-pressed',lab.torch);$('#torchg').style.display=lab.torch?'':'none'});
+let readTimer=0;
+$('#measure').addEventListener('click',()=>{
+ if(Math.abs(lab.d-cmd(labDrive(lab.d)))>0.06){say('experiment','Halt! Die Pupille verändert sich noch. Warte, bis sie zur Ruhe gekommen ist, sonst stimmt dein Messwert nicht.');return}
+ const v=Math.round((lab.d+(Math.random()-.5)*0.2)*10)/10;
+ S.meas.push({L:Number(lab.L.toPrecision(2)),t:lab.torch,d:v});if(S.meas.length>40)S.meas.shift();
+ $('#read').textContent='= '+v.toFixed(1).replace('.',',')+' mm';clearTimeout(readTimer);readTimer=setTimeout(()=>$('#read').textContent='',3500);
+ save();renderMeas();labTutor(true);
+});
+$('#mclear').addEventListener('click',()=>{S.meas=[];save();renderMeas();say('experiment',TB.experiment)});
+$('#mtab').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){S.meas.splice(+b.dataset.del,1);save();renderMeas()}});
+function labTutor(after){
+ const plain=S.meas.filter(m=>!m.t),n=plain.length,tm=S.meas.some(m=>m.t);
+ if(!after&&!S.meas.length){say('experiment',TB.experiment);return}
+ const lg=plain.map(m=>Math.log10(m.L)),span=n?Math.max(...lg)-Math.min(...lg):0;
+ if(n<6)say('experiment',`Messwert notiert! Noch ${6-n} Messung${6-n>1?'en':''} ohne Taschenlampe. Verteile sie von ganz dunkel bis ganz hell.`);
+ else if(span<3)say('experiment','Deine Werte liegen eng beieinander. Miss auch bei „Mondnacht“ und bei „Sonne“, damit du den ganzen Bereich siehst.');
+ else if(!tm)say('experiment','Klasse Messreihe! Jetzt ein Trick: Schalte die Taschenlampe ein. Sie leuchtet nur ins linke Auge. Miss trotzdem am rechten Auge und vergleiche mit dem Wert ohne Lampe.');
+ else say('experiment','Hast du es bemerkt? Das rechte Auge wird gar nicht angeleuchtet, und trotzdem wird seine Pupille enger! Schau dir dein Diagramm genau an und geh dann zu Station 2.');
+}
+function renderMeas(){
+ $('#mtab tbody').innerHTML=S.meas.map((m,i)=>`<tr><td class="n">${i+1}</td><td class="n">${fmtL(m.L)}</td><td>${m.t?'an':'aus'}</td><td class="n">${fmtMM(m.d)}</td><td><button class="btn small" data-del="${i}" aria-label="Messung ${i+1} löschen">×</button></td></tr>`).join('');
+ $('#mempty').hidden=S.meas.length>0;drawM();updSteps();
+}
+function drawM(){
+ const s=$('#msvg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+ const ml=48,mr=34,mt=12,mb=46,x=g=>ml+(g+1)/6*(W-ml-mr),y=v=>H-mb-v/8*(H-mt-mb);
+ const XL=['0,1','1','10','100','1000','10 000','100 000'];let h='';
+ for(const v of [0,2,4,6,8])h+=`<line x1="${ml}" x2="${W-mr}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".15"/><text x="${ml-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+ XL.forEach((l,i)=>{if(W<460&&i%2)return;h+=`<line x1="${x(i-1)}" x2="${x(i-1)}" y1="${H-mb}" y2="${H-mb+5}" stroke="currentColor"/><text x="${x(i-1)}" y="${H-mb+20}" text-anchor="middle">${l}</text>`});
+ h+=`<line x1="${ml}" x2="${W-mr}" y1="${H-mb}" y2="${H-mb}" stroke="currentColor" stroke-width="2"/><line x1="${ml}" x2="${ml}" y1="${mt}" y2="${H-mb}" stroke="currentColor" stroke-width="2"/>`;
+ h+=`<text x="${(ml+W-mr)/2}" y="${H-6}" text-anchor="middle">Raumhelligkeit in lx</text><text transform="translate(14 ${(mt+H-mb)/2}) rotate(-90)" text-anchor="middle">Pupille in mm</text>`;
+ if(!S.meas.length)h+=`<text x="${(ml+W)/2}" y="${(H-mb)/2}" text-anchor="middle" opacity=".7">Noch keine Messwerte</text>`;
+ for(const m of S.meas){const cx=x(Math.log10(m.L)),cy=y(m.d);h+=m.t?`<circle cx="${cx}" cy="${cy}" r="8" fill="none" stroke="var(--red)" stroke-width="3.5"/>`:`<circle cx="${cx}" cy="${cy}" r="7" fill="var(--blue)" stroke="var(--line)" stroke-width="2"/>`}
+ s.style.color='var(--ink)';s.innerHTML=h;
+}
+const roM=new ResizeObserver(drawM);roM.observe($('#msvg'));
+
+/* ---------- Station 2 ---------- */
+function renderQs(){
+ $('#qs').innerHTML=QS.map(q=>{const a=S.q[q.id];return `<div class="panel q" data-q="${q.id}"><h3>${q.q}</h3><div class="opts">${q.o.map((o,i)=>`<button class="btn opt ${a===i?(i===q.c?'right':'wrong'):''}" data-i="${i}">${o}</button>`).join('')}</div><div class="fbk">${a==null?'':a===q.c?q.e:'Noch nicht ganz. Schau dir deine Messwerte noch einmal an und probiere eine andere Antwort.'}</div></div>`}).join('');
+ const all=QS.every(q=>S.q[q.id]===q.c);
+ $('#chainwrap').innerHTML=all?chainHTML():'<p class="empty">Beantworte zuerst alle Fragen richtig. Dann zeigt dir Lux hier, welchen Weg die Information im Körper nimmt.</p>';
+ if(all)say('auswerten','Super, alle Fragen richtig! Unten siehst du den Weg der Information vom Licht bis zur Iris. Damit hast du alles, was du für den Regelkreis in Station 3 brauchst.');
+ updSteps();
+}
+$('#qs').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;const id=b.closest('[data-q]').dataset.q;const q=QS.find(x=>x.id===id);if(S.q[id]===q.c)return;S.q[id]=+b.dataset.i;save();renderQs()});
+function chainHTML(){
+ const ic=[
+  `<circle cx="60" cy="50" r="20" fill="#ffcf2e" stroke="#151515" stroke-width="3"/>${[0,1,2,3,4,5,6,7].map(i=>{const a=i*Math.PI/4;return `<line x1="${60+Math.cos(a)*27}" y1="${50+Math.sin(a)*27}" x2="${60+Math.cos(a)*38}" y2="${50+Math.sin(a)*38}" stroke="#151515" stroke-width="3" stroke-linecap="round"/>`}).join('')}`,
+  `<circle cx="56" cy="50" r="34" fill="#fff" stroke="#151515" stroke-width="3"/><path d="M80 26 A34 34 0 0 1 80 74" fill="none" stroke="#d8321f" stroke-width="8"/><path d="M22 44 L22 56" stroke="#151515" stroke-width="6"/>${[0,1,2,3,4].map(i=>`<rect x="${92+(i%2)*6}" y="${30+i*9}" width="10" height="5" rx="2" fill="#d8321f"/>`).join('')}`,
+  `<path d="M10 50 C30 20 40 80 60 50 S90 20 110 50" fill="none" stroke="#151515" stroke-width="5"/><circle cx="35" cy="50" r="6" fill="#ffcf2e" stroke="#151515" stroke-width="2"/><circle cx="85" cy="42" r="6" fill="#ffcf2e" stroke="#151515" stroke-width="2"/>`,
+  `<path d="M30 62 C14 58 16 34 32 32 C34 16 58 14 64 24 C74 12 98 18 96 34 C110 38 108 62 92 64 C90 76 70 80 62 72 C54 80 34 78 30 62Z" fill="#f4a6b8" stroke="#151515" stroke-width="3"/><circle cx="60" cy="62" r="9" fill="#d8321f" stroke="#151515" stroke-width="2"/>`,
+  `<circle cx="60" cy="50" r="38" fill="#3b7be6" stroke="#151515" stroke-width="3"/><circle cx="60" cy="50" r="22" fill="none" stroke="#d8321f" stroke-width="6"/><circle cx="60" cy="50" r="13" fill="#0b0b0f"/>`
+ ];
+ const cap=['Licht fällt durch die Pupille ins Auge.','Lichtsinneszellen der Netzhaut werden erregt.','Der Sehnerv leitet Nervenimpulse zum Gehirn.','Das Mittelhirn verarbeitet die Meldung und sendet Impulse an beide Augen.','Die Irismuskeln verändern die Pupillenweite.'];
+ return `<div class="chain">${ic.map((s,i)=>`<figure><svg viewBox="0 0 120 100" aria-hidden="true">${s}</svg><figcaption>${i+1}. ${cap[i]}</figcaption></figure>`).join('')}</div>`;
+}
+function irisM(ring){
+ let r='';for(let i=0;i<24;i++){const a=i/24*2*Math.PI;r+=`<line x1="${100+Math.cos(a)*(ring?40:62)}" y1="${100+Math.sin(a)*(ring?40:62)}" x2="${100+Math.cos(a)*88}" y2="${100+Math.sin(a)*88}" stroke="${ring?'#1d4fb0':'#d8321f'}" stroke-width="${ring?3:5}"/>`}
+ const pr=ring?22:52;
+ return `<circle cx="100" cy="100" r="92" fill="#3b7be6" stroke="#151515" stroke-width="4"/>${r}
+ <circle cx="100" cy="100" r="${pr+8}" fill="none" stroke="${ring?'#d8321f':'#1d4fb0'}" stroke-width="${ring?12:6}"/>
+ <circle cx="100" cy="100" r="${pr}" fill="#0b0b0f"/>`;
+}
+$('#m1').innerHTML=irisM(true);$('#m2').innerHTML=irisM(false);
+
+/* ---------- Loop diagrams ---------- */
+function buildLoop(el,p,live){
+ const pc=(v,t)=>(v/t*100).toFixed(2)+'%';
+ el.innerHTML=`<svg class="arrows" viewBox="0 0 1000 640" aria-hidden="true"><defs><marker id="${p}hd" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+ ${ARROWS.map(a=>`<path id="${p}${a.id}" class="ar" d="${a.d}" marker-end="url(#${p}hd)"/>`).join('')}
+ <g class="fb"><circle cx="650" cy="385" r="62"/><path d="M698 385 A48 48 0 1 1 674 343" marker-end="url(#${p}hd)"/><text x="650" y="408" id="${p}sign" ${live||S.loopOk?'style="display:none"':''}>?</text><rect id="${p}minus" x="626" y="378" width="48" height="13" rx="4" fill="currentColor" ${live||S.loopOk?'':'style="display:none"'}/><text class="cap" x="650" y="470" text-anchor="middle">Rückkopplung</text></g>
+ <g id="${p}dots"></g></svg>
+ <div class="note">${live?'Gelbe Punkte zeigen, wie Informationen durch den Kreis laufen.':'Tipp: Starte beim Licht, das auf das Auge trifft.'}</div>
+ ${ARROWS.filter(a=>a.lab).map(a=>`<span class="alab ${a.l?'l':''}" style="left:${pc(a.x,1000)};top:${pc(a.y,640)}">${a.lab}</span>`).join('')}
+ ${Object.entries(BOX).map(([k,b])=>`<div class="box ${b.fixed?'fixed':live?'':'slot'}" data-k="${k}" ${!b.fixed&&!live?'tabindex="0" role="button" aria-label="Feld '+b.role+'"':''} style="left:${pc(b.x,1000)};top:${pc(b.y,640)};width:${pc(b.w,1000)};height:${pc(b.h,640)}"><b class="role">${b.role}</b><div class="fill">${b.fixed||''}</div>${live?'<div class="val"></div>':''}</div>`).join('')}`;
+}
+buildLoop($('#loopL'),'l',true);
+/* ---------- Station 3: free modelling ---------- */
+const ROLES=[['regler','Regler'],['stoer','Störgröße'],['fuehler','Fühler (Rezeptor)'],['soll','Sollwert'],['strecke','Regelstrecke'],['stell','Stellglied'],['groesse','Regelgröße']];
+const RN=Object.fromEntries(ROLES);
+const SPAWN=[[.03,.04],[.28,.04],[.53,.04],[.77,.04],[.03,.42],[.28,.42],[.53,.42],[.77,.42],[.4,.75]];
+const LEX=[
+ ['Regelgröße','Die Größe, die möglichst konstant gehalten werden soll.','Raumtemperatur'],
+ ['Sollwert','Der Wert, den die Regelgröße haben soll.','gewünschte 21 °C'],
+ ['Istwert','Der tatsächlich gemessene Wert der Regelgröße. Er läuft vom Fühler zum Regler.','gemessene 18 °C'],
+ ['Fühler (Rezeptor)','Misst den Istwert der Regelgröße und meldet ihn an den Regler.','Temperaturfühler im Thermostat'],
+ ['Regler','Vergleicht Istwert und Sollwert. Weichen sie voneinander ab, gibt er einen Befehl an das Stellglied.','Steuerung im Thermostat'],
+ ['Stellglied','Führt den Befehl des Reglers aus und verändert dadurch die Regelstrecke. Was es dabei verstellt, heißt Stellgröße.','Heizkörperventil, Stellgröße: Menge an heißem Wasser'],
+ ['Regelstrecke','Der Bereich, in dem die Regelgröße beeinflusst wird.','das Zimmer'],
+ ['Störgröße','Ein Einfluss von außen, der die Regelgröße verändert.','offenes Fenster im Winter'],
+ ['Negative Rückkopplung','Die Reaktion wirkt der Abweichung entgegen und verkleinert sie. Die Information läuft dabei im geschlossenen Kreis.','zu kalt, Ventil auf, wieder wärmer']
+];
+$('#lex').innerHTML=LEX.map(([t,d,b])=>`<dt>${t}</dt><dd>${d}<span class="bsp">Beispiel Heizung: ${b}</span></dd>`).join('');
+function schemaSVG(){
+ return `<svg viewBox="0 0 1000 640" aria-label="Grundschema eines Regelkreises"><defs><marker id="shd" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g style="color:var(--ink)">
+ ${ARROWS.map(a=>`<path d="${a.d}" fill="none" stroke="currentColor" stroke-width="6" marker-end="url(#shd)"/>`).join('')}
+ ${Object.entries(BOX).map(([k,b])=>`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="14" fill="var(--sky)" stroke="currentColor" stroke-width="5"/><text x="${b.x+b.w/2}" y="${b.y+b.h/2+13}" text-anchor="middle" font-size="${k==='fuehler'?30:36}" font-weight="700" fill="currentColor">${b.role.replace(' (Rezeptor)','')}</text>`).join('')}
+ ${ARROWS.filter(a=>a.lab).map(a=>`<text x="${a.l?a.x:a.x}" y="${a.y}" text-anchor="${a.l?'start':'middle'}" font-size="28" fill="currentColor" paint-order="stroke" stroke="var(--panel)" stroke-width="8">${a.lab}</text>`).join('')}</g></svg>`;
+}
+const HELP=[
+ {t:'Hilfe 1: Denkanstoß',h:'<p>Ein Regelkreis ist ein <b>geschlossener Kreis</b>. Beginne mit der Frage: Was soll beim Pupillenreflex möglichst gleich bleiben? Das ist deine Regelgröße. Gehe dann im Kreis weiter: Wer misst sie? Wer vergleicht? Wer verändert etwas, und was wird dadurch verändert? Sollwert und Störgröße kommen von außen dazu.</p><p>Ab jetzt sagt dir die Rückmeldung beim Prüfen, welche Elemente noch fehlen.</p>'},
+ {t:'Hilfe 2: Leitfragen zu deinem Experiment',h:'<ul><li><b>Regelgröße:</b> Wovon soll auf der Netzhaut weder zu viel noch zu wenig ankommen?</li><li><b>Fühler:</b> Welche Zellen im Auge registrieren Licht?</li><li><b>Regler:</b> Wer verarbeitet die Meldung und steuert beide Augen gleichzeitig? Denk an den Versuch mit der Taschenlampe.</li><li><b>Stellglied:</b> Welche Muskeln verändern die Pupillenweite?</li><li><b>Regelstrecke:</b> Wo wirkt die Pupillenweite auf die Lichtmenge?</li><li><b>Störgröße:</b> Was hast du im Experiment mit dem Schieberegler verändert?</li><li><b>Sollwert:</b> Welchen Zielwert strebt der Körper an?</li></ul><p>Ab jetzt markiert die Rückmeldung richtig beschriftete Elemente grün und falsche rot.</p>'},
+ {t:'Hilfe 3: Grundschema eines Regelkreises',h:()=>schemaSVG()+'<p>So sind die Elemente verbunden. Übertrage das Schema auf den Pupillenreflex. Ab jetzt werden falsche Pfeile rot gestrichelt markiert.</p>'},
+ {t:'Hilfe 4: Musterlösung',h:'<p>Die Musterlösung ersetzt dein Modell. Vergleiche danach genau, was du anders hattest.</p><button class="btn" id="solbtn">Musterlösung einsetzen</button>'}
+];
+function renderHelps(){
+ $('#helps').innerHTML=HELP.slice(0,S.help).map(h=>`<div class="hbox"><h4>${h.t}</h4>${typeof h.h==='function'?h.h():h.h}</div>`).join('');
+ const nb=$('#nexthelp');
+ if(S.help>=HELP.length){nb.hidden=true;return}
+ nb.hidden=false;nb.textContent=`Hilfe ${S.help+1} anzeigen`;
+ nb.disabled=S.help===3&&S.checks<2;
+ if(nb.disabled)nb.textContent='Hilfe 4 (nach zwei Prüfungen)';
+}
+$('#nexthelp').addEventListener('click',()=>{if(S.help<HELP.length){S.help++;save();renderHelps();evalModel(false)}});
+$('#helps').addEventListener('click',e=>{if(e.target.id==='solbtn')useSolution()});
+
+const cv=$('#canvas');
+$('#esvg defs').innerHTML=[['ehd','var(--line)'],['ehdok','var(--green)'],['ehdbad','var(--red)']].map(([id,c])=>`<marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:${c}"/></marker>`).join('');
+let marks={},marksE={},sel=null,drag=null,linkSrc=null;
+const ek=(a,b)=>a+'>'+b;
+function cardBtn(id){return `<button class="card ${sel===id?'sel':''}" data-c="${id}">${CARDS[id].t}</button>`}
+function nodePos(n){const W=cv.clientWidth,H=cv.clientHeight;return [clamp(n.x*W,0,Math.max(0,W-190)),clamp(n.y*H,0,Math.max(0,H-110))]}
+function renderModel(){
+ const N=S.model.nodes;
+ $$('#canvas .node').forEach(n=>n.remove());
+ let h='';
+ for(const r in N){const n=N[r],[x,y]=nodePos(n);h+=`<div class="node ${marks[r]===true?'ok':marks[r]===false?'bad':''} ${linkSrc===r?'src':''}" data-r="${r}" style="left:${x}px;top:${y}px"><div class="nh"><b>${RN[r]}</b><button class="nb ar" aria-label="Pfeil von ${RN[r]} ziehen" title="Pfeil ziehen">➜</button><button class="nb x" aria-label="${RN[r]} entfernen" title="Entfernen">×</button></div><div class="fill">${n.c?cardBtn(n.c):'Begriff hier ablegen'}</div></div>`}
+ cv.insertAdjacentHTML('beforeend',h);
+ $('#chint').hidden=Object.keys(N).length>0;
+ $('#roles').innerHTML=ROLES.filter(([r])=>!N[r]).map(([r,t])=>`<button class="rchip" data-r="${r}">${t}</button>`).join('')||'<span class="empty">Alle Elemente liegen auf der Arbeitsfläche.</span>';
+ const used=new Set(Object.values(N).map(n=>n.c).filter(Boolean));
+ $('#tray').innerHTML=ORDER.filter(id=>!used.has(id)).map(cardBtn).join('');
+ drawEdges();updSteps();
+}
+function drawEdges(){
+ const E=S.model.edges,el={};$$('#canvas .node').forEach(n=>el[n.dataset.r]=n);
+ const box=r=>{const n=el[r];return n?{cx:n.offsetLeft+n.offsetWidth/2,cy:n.offsetTop+n.offsetHeight/2,hw:n.offsetWidth/2+3,hh:n.offsetHeight/2+3}:null};
+ const clip=(b,dx,dy)=>{const t=Math.min(dx?b.hw/Math.abs(dx):1e9,dy?b.hh/Math.abs(dy):1e9);return [b.cx+dx*t,b.cy+dy*t]};
+ $('#edges').innerHTML=E.map(([a,b],i)=>{
+  const A=box(a),B=box(b);if(!A||!B)return'';
+  let dx=B.cx-A.cx,dy=B.cy-A.cy;const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;
+  const off=E.some(([c,d])=>c===b&&d===a)?8:0,ox=-dy*off,oy=dx*off;
+  const [x1,y1]=clip(A,dx,dy),[x2,y2]=clip(B,-dx,-dy);
+  const d=`M${(x1+ox).toFixed(1)} ${(y1+oy).toFixed(1)}L${(x2+ox-dx*6).toFixed(1)} ${(y2+oy-dy*6).toFixed(1)}`;
+  const m=marksE[ek(a,b)];
+  return `<path class="edge ${m||''}" d="${d}" marker-end="url(#${m==='ok'?'ehdok':m==='bad'?'ehdbad':'ehd'})"/><path class="hit" data-e="${i}" d="${d}"><title>Pfeil von ${RN[a]} zu ${RN[b]} (antippen zum Löschen)</title></path>`}).join('');
+}
+const roC=new ResizeObserver(()=>{if(S.st==='regelkreis')renderModel()});roC.observe(cv);
+function changed(){S.loopOk=false;marks={};marksE={};save();renderSimLock()}
+function addNode(r,x,y){if(S.model.nodes[r])return;if(x==null){const i=Object.keys(S.model.nodes).length;[x,y]=SPAWN[i%SPAWN.length]}S.model.nodes[r]={x,y,c:null};changed();renderModel()}
+function removeNode(r){delete S.model.nodes[r];S.model.edges=S.model.edges.filter(([a,b])=>a!==r&&b!==r);if(linkSrc===r)linkSrc=null;changed();renderModel()}
+function assign(id,r){for(const k in S.model.nodes)if(S.model.nodes[k].c===id)S.model.nodes[k].c=null;S.model.nodes[r].c=id;changed();renderModel()}
+function unassign(id){for(const k in S.model.nodes)if(S.model.nodes[k].c===id)S.model.nodes[k].c=null;changed();renderModel()}
+function addEdge(a,b){if(!a||!b||a===b||!S.model.nodes[a]||!S.model.nodes[b])return;if(S.model.edges.some(([c,d])=>c===a&&d===b))return;S.model.edges.push([a,b]);changed();renderModel()}
+function cvPoint(x,y){const R=cv.getBoundingClientRect();return [x-R.left,y-R.top,R]}
+function nodeAt(x,y){const e=document.elementFromPoint(x,y);return e&&e.closest('#canvas .node')}
+document.addEventListener('pointerdown',e=>{
+ if(e.button>0||S.st!=='regelkreis')return;
+ const t=e.target,base={x:e.clientX,y:e.clientY,moved:false,el:null};
+ const ar=t.closest('#canvas .nb.ar');
+ if(ar){e.preventDefault();drag={...base,type:'link',r:ar.closest('.node').dataset.r};return}
+ if(t.closest('.nb'))return;
+ const chip=t.closest('#roles .rchip'),card=t.closest('#st-regelkreis .card[data-c]'),nh=t.closest('#canvas .nh');
+ if(chip)drag={...base,type:'role',r:chip.dataset.r,src:chip};
+ else if(card)drag={...base,type:'card',id:card.dataset.c,src:card};
+ else if(nh){const n=nh.closest('.node'),rc=n.getBoundingClientRect();drag={...base,type:'node',r:n.dataset.r,ox:e.clientX-rc.left,oy:e.clientY-rc.top,n}}
+ else return;
+ e.preventDefault();
+});
+document.addEventListener('pointermove',e=>{
+ if(!drag)return;
+ if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6){
+  drag.moved=true;
+  if(drag.type==='role'||drag.type==='card'){const g=drag.src.cloneNode(true);g.classList.add('ghost');g.classList.remove('sel');g.style.width='auto';g.style.padding='8px 12px';g.style.fontSize=drag.type==='card'?'16px':'';document.body.appendChild(g);drag.el=g;drag.src.style.opacity='.35'}
+ }
+ if(!drag.moved)return;
+ const [px,py,R]=cvPoint(e.clientX,e.clientY);
+ if(drag.el){drag.el.style.left=e.clientX+'px';drag.el.style.top=e.clientY+'px'}
+ if(drag.type==='card'){const n=nodeAt(e.clientX,e.clientY);$$('#canvas .node').forEach(x=>x.classList.toggle('hover',x===n))}
+ if(drag.type==='role'){const inside=px>=0&&py>=0&&px<=R.width&&py<=R.height;cv.classList.toggle('drop',inside)}
+ if(drag.type==='node'){const W=cv.clientWidth,H=cv.clientHeight,n=S.model.nodes[drag.r];n.x=clamp((px-drag.ox)/W,0,1);n.y=clamp((py-drag.oy)/H,0,1);const [x,y]=nodePos(n);drag.n.style.left=x+'px';drag.n.style.top=y+'px';drawEdges()}
+ if(drag.type==='link'){const n=$(`#canvas .node[data-r="${drag.r}"]`),l=$('#tmpline');l.style.display='';l.setAttribute('x1',n.offsetLeft+n.offsetWidth/2);l.setAttribute('y1',n.offsetTop+n.offsetHeight/2);l.setAttribute('x2',px);l.setAttribute('y2',py)}
+});
+function endDrag(e,cancel){
+ if(!drag)return;const d=drag;drag=null;
+ if(d.el)d.el.remove();if(d.src)d.src.style.opacity='';cv.classList.remove('drop');$$('#canvas .node').forEach(x=>x.classList.remove('hover'));$('#tmpline').style.display='none';
+ if(cancel){renderModel();return}
+ if(d.type==='role'){
+  if(!d.moved){addNode(d.r);return}
+  const [px,py,R]=cvPoint(e.clientX,e.clientY);
+  if(px>=0&&py>=0&&px<=R.width&&py<=R.height)addNode(d.r,clamp((px-86)/R.width,0,1),clamp((py-30)/R.height,0,1));
+  return;
+ }
+ if(d.type==='card'){
+  if(!d.moved){const inNode=d.src.closest('#canvas .node');if(sel&&inNode&&sel!==d.id){assign(sel,inNode.dataset.r);sel=null;return}if(linkSrc&&inNode&&linkSrc!==inNode.dataset.r){const a=linkSrc;linkSrc=null;addEdge(a,inNode.dataset.r);return}sel=sel===d.id?null:d.id;linkSrc=null;renderModel();return}
+  const n=nodeAt(e.clientX,e.clientY);sel=null;
+  if(n)assign(d.id,n.dataset.r);else if(document.elementFromPoint(e.clientX,e.clientY)?.closest('#tray'))unassign(d.id);else renderModel();
+  return;
+ }
+ if(d.type==='node'){if(d.moved){save()}else if(sel){assign(sel,d.r);sel=null}else if(linkSrc&&linkSrc!==d.r){const a=linkSrc;linkSrc=null;addEdge(a,d.r)}return}
+ if(d.type==='link'){
+  if(!d.moved){linkSrc=linkSrc===d.r?null:d.r;sel=null;renderModel();if(linkSrc)say('regelkreis',`Pfeil ab „${RN[linkSrc]}“: Tippe jetzt das Element an, zu dem der Pfeil zeigen soll.`);return}
+  const n=nodeAt(e.clientX,e.clientY);if(n)addEdge(d.r,n.dataset.r);else renderModel();
+ }
+}
+document.addEventListener('pointerup',e=>endDrag(e,false));
+document.addEventListener('pointercancel',e=>endDrag(e,true));
+$('#st-regelkreis').addEventListener('click',e=>{
+ const t=e.target;
+ const x=t.closest('#canvas .nb.x');if(x){removeNode(x.closest('.node').dataset.r);return}
+ if(e.detail===0){ /* keyboard */
+  const chip=t.closest('#roles .rchip');if(chip){addNode(chip.dataset.r);return}
+  const ar=t.closest('#canvas .nb.ar');if(ar){const r=ar.closest('.node').dataset.r;linkSrc=linkSrc===r?null:r;renderModel();return}
+  const c=t.closest('.card[data-c]');if(c){const inNode=c.closest('.node');if(sel&&inNode&&sel!==c.dataset.c){assign(sel,inNode.dataset.r);sel=null;return}sel=sel===c.dataset.c?null:c.dataset.c;renderModel();return}
+ }
+ const hit=t.closest('.hit');if(hit){S.model.edges.splice(+hit.dataset.e,1);changed();renderModel();return}
+ const node=t.closest('#canvas .node');
+ if(node&&!t.closest('.nb')&&!t.closest('.card')&&!t.closest('.nh')){const r=node.dataset.r;if(linkSrc&&linkSrc!==r){const a=linkSrc;linkSrc=null;addEdge(a,r)}else if(sel){assign(sel,r);sel=null}return}
+ if(t.closest('#tray')&&sel&&!t.closest('.card')){unassign(sel);sel=null}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(sel||linkSrc)){sel=null;linkSrc=null;renderModel()}});
+function evalModel(report){
+ const N=S.model.nodes,E=S.model.edges,has=r=>!!N[r],st=has('strecke');
+ const req=['groesse','fuehler','regler','stell','stoer','soll'],roles=st?[...req,'strecke']:req;
+ const missing=req.filter(r=>!has(r));
+ const okN={};for(const r in N)okN[r]=!!N[r].c&&CARDS[N[r].c].k===r;
+ const need=[['soll','regler'],['fuehler','regler'],['regler','stell'],['groesse','fuehler']].concat(st?[['stell','strecke'],['strecke','groesse']]:[['stell','groesse']]);
+ const stoerOk=st?[['stoer','strecke'],['stoer','groesse']]:[['stoer','groesse']];
+ const isNeed=([a,b])=>need.some(([c,d])=>c===a&&d===b)||stoerOk.some(([c,d])=>c===a&&d===b);
+ const hasE=(a,b)=>E.some(([c,d])=>c===a&&d===b);
+ const found=need.filter(([a,b])=>hasE(a,b)).length+(stoerOk.some(([a,b])=>hasE(a,b))?1:0),total=need.length+1;
+ const extra=E.filter(e=>!isNeed(e)),rev=extra.filter(([a,b])=>isNeed([b,a])).length;
+ const named=roles.filter(r=>okN[r]).length,unnamed=Object.keys(N).filter(r=>!N[r].c).length;
+ const wrongCard=Object.keys(N).find(r=>N[r].c&&!okN[r]);
+ const all=!missing.length&&roles.every(r=>okN[r])&&found===total&&!extra.length;
+ marks={};marksE={};
+ if(S.help>=2||all)for(const r in N)if(N[r].c)marks[r]=okN[r];
+ if(S.help>=3||all)for(const [a,b] of E)marksE[ek(a,b)]=isNeed([a,b])?'ok':'bad';
+ if(report){
+  S.loopOk=all;
+  let t;
+  if(all){S.loopOk=true;t='Hervorragend! Dein Modell ist vollständig und richtig: ein geschlossener Kreis vom Fühler über den Regler und das Stellglied zurück zur Regelgröße. Weil jede Abweichung ausgeglichen wird, spricht man von negativer Rückkopplung. Teste dein Modell jetzt in Station 4!';say('regelkreis','Geschafft! Teste deinen Regelkreis jetzt in Station 4.')}
+  else{
+   const parts=[`Elemente richtig beschriftet: ${named} von ${roles.length}.`,`Richtige Pfeile: ${found} von ${total}.`];
+   if(extra.length)parts.push(`${extra.length} Pfeil${extra.length>1?'e passen':' passt'} nicht${rev?`, davon ${rev} falsch herum`:''}.`);
+   if(missing.length)parts.push(S.help>=1?`Es fehlen noch: ${missing.map(r=>RN[r]).join(', ')}.`:`Es fehl${missing.length>1?'en':'t'} noch ${missing.length} Element${missing.length>1?'e':''}.`);
+   if(unnamed)parts.push(`${unnamed} Element${unnamed>1?'e haben':' hat'} noch keinen Begriff.`);
+   if(S.help>=2&&wrongCard){const c=CARDS[N[wrongCard].c];parts.push(c.k?`Tipp zu „${RN[wrongCard]}“: ${SLOT_HINT[wrongCard]||'Wo wirkt die Pupillenweite auf die Lichtmenge?'}`:`Die Karte „${c.t}“ gehört nicht in den Regelkreis. ${c.hint}`)}
+   if(S.help<HELP.length)parts.push(S.help?'Wenn du nicht weiterkommst, hol dir die nächste Hilfe.':'Schau ins Lexikon oder hol dir eine gestufte Hilfe.');
+   t=parts.join(' ');say('regelkreis',`${named} von ${roles.length} Elementen und ${found} von ${total} Pfeilen stimmen schon. Die Details stehen unter der Arbeitsfläche.`);
+  }
+  $('#cfb').textContent=t;
+ }
+ renderModel();
+ return all;
+}
+$('#check').addEventListener('click',()=>{S.checks++;linkSrc=null;sel=null;evalModel(true);save();renderHelps();renderSimLock()});
+let armedL=false;
+$('#lreset').addEventListener('click',e=>{if(!armedL&&Object.keys(S.model.nodes).length){armedL=true;e.target.textContent='Wirklich leeren? Nochmal klicken';setTimeout(()=>{armedL=false;e.target.textContent='Arbeitsfläche leeren'},4000);return}
+ armedL=false;e.target.textContent='Arbeitsfläche leeren';S.model={nodes:{},edges:[]};linkSrc=null;sel=null;$('#cfb').textContent='';changed();renderModel();say('regelkreis',TB.regelkreis)});
+function useSolution(){
+ const N={};for(const [k,b] of Object.entries(BOX))N[k]={x:b.x/1000,y:b.y/640*.93,c:Object.keys(CARDS).find(id=>CARDS[id].k===k)};
+ S.model={nodes:N,edges:[['stoer','strecke'],['stell','strecke'],['strecke','groesse'],['groesse','fuehler'],['fuehler','regler'],['regler','stell'],['soll','regler']]};
+ evalModel(true);$('#cfb').textContent='Das ist die Musterlösung. Vergleiche sie mit deinem eigenen Modell: Welche Elemente, Begriffe oder Pfeile hattest du anders? Danach geht es in Station 4 weiter.';save();renderSimLock();
+}
+
+/* ---------- Station 4 ---------- */
+function setSim(L){sim.L=clamp(L,0.1,100000);$('#slux').value=L2v(sim.L);$('#sluxv').textContent=fmtL(sim.L)}
+function setFault(n,v){sim[n]=v;$('#'+(n==='nerve'?'nerve':'drops')).setAttribute('aria-pressed',v)}
+let timers=[];const later=(ms,f)=>timers.push(setTimeout(f,ms));const clearT=()=>{timers.forEach(clearTimeout);timers=[]};
+$('#slux').addEventListener('input',e=>setSim(v2L(+e.target.value)));
+$('#spresets').addEventListener('click',e=>{const b=e.target.closest('[data-sl]');if(b)setSim(+b.dataset.sl)});
+$('#nerve').addEventListener('click',()=>setFault('nerve',!sim.nerve));
+$('#drops').addEventListener('click',()=>setFault('drops',!sim.drops));
+$('#snorm').addEventListener('click',()=>{clearT();setFault('nerve',false);setFault('drops',false);setSim(100)});
+function renderSimLock(){$('#simlock').hidden=S.loopOk;$('#simbody').hidden=!S.loopOk;if(!S.loopOk)say('simulation','Halt! Baue zuerst deinen Regelkreis in Station 3 fertig und prüfe ihn. Dann kannst du ihn hier testen.');else say('simulation',TB.simulation);
+ if(S.loopOk)for(const k of SLOTS)$(`#loopL .box[data-k="${k}"] .fill`).textContent=Object.values(CARDS).find(c=>c.k===k).t;updSteps()}
+function renderTasks(){
+ $('#tasks').innerHTML=TASKS.map(t=>{const a=S.tasks[t.id]||{};const done=a.done;return `<div class="panel q" data-t="${t.id}"><h3>${t.run?'Vermute: ':''}${t.q}</h3><div class="opts">${t.o.map((o,i)=>`<button class="btn opt ${done&&a.p===i?(i===t.c?'right':'wrong'):(!done&&a.p===i?'sel':'')}" data-i="${i}" ${done?'disabled':''} aria-pressed="${a.p===i}">${o}</button>`).join('')}</div>
+ ${t.run&&!done?`<div class="row"><button class="btn main" data-run="${t.id}" ${a.p==null?'disabled':''}>Test starten</button><span class="empty">${a.p==null?'Wähle zuerst deine Vermutung.':''}</span></div>`:''}
+ <div class="fbk">${done?(a.p===t.c?'Deine Vermutung war richtig! ':(t.run?'Deine Vermutung hat sich nicht bestätigt. ':'Noch nicht ganz. ')+'Richtig ist: „'+t.o[t.c]+'“ ')+t.e:(a.running?'Test läuft … beobachte die Kurven und den Regelkreis!':'')}</div></div>`}).join('');
+ const all=TASKS.every(t=>S.tasks[t.id]?.done);
+ $('#merke').innerHTML=all?MERKE:'<h3>Merke</h3><p class="empty">Bearbeite alle Testaufträge. Dann erscheint hier der Merksatz zum Pupillenreflex.</p>';
+ updSteps();
+}
+$('#tasks').addEventListener('click',e=>{
+ const o=e.target.closest('.opt'),r=e.target.closest('[data-run]');
+ if(o){const id=o.closest('[data-t]').dataset.t,t=TASKS.find(x=>x.id===id),a=S.tasks[id]||{};if(a.done||a.running)return;a.p=+o.dataset.i;if(!t.run)a.done=true;S.tasks[id]=a;save();renderTasks();return}
+ if(r){const id=r.dataset.run,t=TASKS.find(x=>x.id===id),a=S.tasks[id];if(!a||a.p==null)return;runScenario(t,a)}
+});
+function runScenario(t,a){
+ clearT();a.running=true;renderTasks();setFault('nerve',false);setFault('drops',false);
+ if(t.run==='hell'){setSim(30);later(2000,()=>setSim(30000))}
+ if(t.run==='nerv'){setSim(30);later(1000,()=>setFault('nerve',true));later(3000,()=>setSim(30000))}
+ if(t.run==='tropfen'){setSim(5000);later(2000,()=>setFault('drops',true))}
+ later(8000,()=>{a.running=false;a.done=true;save();renderTasks();say('simulation',t.run==='hell'?'Siehst du den Zacken in der roten Kurve? Erst schießt die Lichtmenge hoch, dann holt die Pupille sie ein Stück zurück.':'Vergleiche die rote Kurve mit der grauen: Ohne funktionierenden Regelkreis gleicht nichts mehr aus. Drücke „Normalzustand“, um das Auge zu heilen.')});
+}
+
+/* ---------- Live updates ---------- */
+function drawS(){
+ const s=$('#ssvg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+ const ml=12,mr=12,mt=4,mb=24,gap=12,lh=(H-mt-mb-2*gap)/3,tn=now,h=sim.hist;
+ const last=h[h.length-1]||{R:0};
+ const lanes=[
+  {t:'Störgröße: Umgebungshelligkeit',f:o=>Math.log10(o.L),lo:-1,hi:5,c:'#e0a800',v:fmtL(sim.L)},
+  {t:'Stellgröße: Pupillendurchmesser',f:o=>o.d,lo:0,hi:8.5,c:'var(--blue)',v:fmtMM(sim.d)},
+  {t:'Regelgröße: Lichtmenge auf der Netzhaut',f:o=>o.R,lo:-3.4,hi:3.4,c:'var(--red)',v:Math.abs(last.R)<0.15?'≈ Sollwert':(last.R>0?'über':'unter')+' Sollwert (×'+fac(last.R)+')',ghost:o=>o.R0,ref:0}
+ ];
+ const X=t=>W-mr-(tn-t)/SPAN*(W-ml-mr);let out='';
+ lanes.forEach((ln,i)=>{
+  const y0=mt+i*(lh+gap),pt=y0+24,pb=y0+lh-4,Y=v=>pb-(clamp(v,ln.lo,ln.hi)-ln.lo)/(ln.hi-ln.lo)*(pb-pt);
+  out+=`<rect x="${ml}" y="${y0}" width="${W-ml-mr}" height="${lh}" rx="8" fill="currentColor" opacity=".05"/>`;
+  if(ln.ref!=null)out+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--green)" stroke-width="2.5" stroke-dasharray="8 5"/><text x="${ml+6}" y="${Y(0)-6}" style="fill:var(--green)">Sollwert</text>`;
+  if(ln.ghost&&h.length>1)out+=`<polyline fill="none" stroke="currentColor" opacity=".45" stroke-width="2.5" stroke-dasharray="6 5" points="${h.map(o=>X(o.t).toFixed(1)+','+Y(ln.ghost(o)).toFixed(1)).join(' ')}"/>`;
+  if(h.length>1)out+=`<polyline fill="none" stroke="${ln.c}" stroke-width="4" stroke-linejoin="round" points="${h.map(o=>X(o.t).toFixed(1)+','+Y(ln.f(o)).toFixed(1)).join(' ')}"/>`;
+  out+=`<text x="${ml+6}" y="${y0+17}" font-weight="700">${W<480?ln.t.split(':')[0]:ln.t}</text><text x="${W-mr-6}" y="${y0+17}" text-anchor="end" font-weight="700">${ln.v}</text>`;
+ });
+ out+=`<text x="${ml}" y="${H-5}">vor ${SPAN} s</text><text x="${W-mr}" y="${H-5}" text-anchor="end">jetzt</text>`;
+ s.style.color='var(--ink)';s.innerHTML=out;
+}
+const roS=new ResizeObserver(drawS);roS.observe($('#ssvg'));
+function liveVals(){
+ const R=Math.log10(sim.L*area(sim.d))-SOLL,Rd=sim.dl.get(now),Re=Rd==null?R:Math.log10(Rd)-SOLL;
+ const v={
+  stoer:fmtL(sim.L),
+  strecke:'Pupille '+fmtMM(sim.d),
+  groesse:Math.abs(R)<0.15?'≈ Sollwert':(R>0?'zu viel Licht':'zu wenig Licht'),
+  fuehler:sim.nerve?'Signal blockiert!':R>0.3?'viele Impulse: hell':R<-0.3?'wenige Impulse: dunkel':'mittlere Impulsrate',
+  regler:sim.nerve?'bekommt keinen Istwert':Re>0.15?'Istwert zu hoch: „verengen!“':Re<-0.15?'Istwert zu niedrig: „erweitern!“':'Istwert ≈ Sollwert: halten',
+  stell:sim.drops?'Ringmuskel gelähmt!':sim.d<D0-0.25?'Ringmuskel zieht sich zusammen':sim.d>D0+0.25?'Radiärmuskel zieht sich zusammen':'beide Muskeln im Gleichgewicht',
+  soll:'bleibt konstant'
+ };
+ for(const k in v){const e=$(`#loopL .box[data-k="${k}"] .val`);if(e&&e.textContent!==v[k])e.textContent=v[k]}
+ $('#lai').classList.toggle('cut',sim.nerve);$('#lag').classList.toggle('cut',sim.drops);
+}
+const dotPaths=ARROWS.map(a=>a.id);let dotsBuilt=false,phase=0;
+function moveDots(dt){
+ const g=$('#ldots');if(!dotsBuilt){g.innerHTML=dotPaths.map(id=>`<circle class="dot" data-a="${id}" r="9"/><circle class="dot" data-a="${id}" r="9"/>`).join('');dotsBuilt=true}
+ phase=(phase+dt*0.45)%1;
+ const ds=g.children;
+ for(let i=0;i<ds.length;i++){const id=ds[i].dataset.a,p=$('#l'+id);const off=(i%2)*0.5;
+  const hide=(id==='ai'&&sim.nerve)||(id==='ag'&&sim.drops);ds[i].style.display=hide?'none':'';if(hide)continue;
+  const len=p.getTotalLength(),pt=p.getPointAtLength(((phase+off)%1)*len);ds[i].setAttribute('cx',pt.x.toFixed(1));ds[i].setAttribute('cy',pt.y.toFixed(1))}
+}
+let now=0,last=performance.now(),acc=0,acc2=0;
+function frame(ts){
+ const dt=Math.min(0.05,(ts-last)/1000);last=ts;now+=dt;
+ lab.dl.push(now,labDrive(lab.d));const tg=cmd(lab.dl.get(now));lab.d=stepD(lab.d,tg,dt);
+ sim.dl.push(now,sim.L*area(sim.d));sim.d=stepD(sim.d,simTarget(now),dt);
+ acc+=dt;if(acc>=0.1){acc=0;sim.hist.push({t:now,L:sim.L,d:sim.d,R:Math.log10(sim.L*area(sim.d))-SOLL,R0:Math.log10(sim.L*area(4))-SOLL});while(sim.hist.length&&sim.hist[0].t<now-SPAN)sim.hist.shift()}
+ const st=S.st,dd=st==='simulation'?sim.d:lab.d;
+ $$('.owlp').forEach(c=>c.setAttribute('r',(4+(dd-1.8)*1.45).toFixed(1)));
+ if(st==='experiment'){
+  const r=lab.d*5;$('#lep').setAttribute('r',r);$('#rep').setAttribute('r',r);
+  $('#bl').setAttribute('x1',475-r);$('#bl').setAttribute('x2',475-r);$('#br').setAttribute('x1',475+r);$('#br').setAttribute('x2',475+r);
+  $('#dark').setAttribute('opacity',((1-(Math.log10(lab.L)+1)/6)*0.62).toFixed(2));
+  const moving=Math.abs(lab.d-cmd(labDrive(lab.d)))>0.06,ls=$('#labstat'),txt=moving?'Die Pupille verändert sich noch …':'Die Pupille ist ruhig. Du kannst messen.';
+  if(ls.textContent!==txt){ls.textContent=txt;ls.className='status '+(moving?'wait':'ready')}
+ }
+ if(st==='simulation'&&S.loopOk){
+  $('#sep').setAttribute('r',sim.d*5);$('#sdark').setAttribute('opacity',((1-(Math.log10(sim.L)+1)/6)*0.62).toFixed(2));
+  const sr='Pupille: '+fmtMM(sim.d).replace(' ',' ');if($('#sread').textContent!==sr)$('#sread').textContent=sr;
+  const f=sim.drops?'Ringmuskel gelähmt':sim.nerve?'Sehnerv blockiert':'';if($('#sfault').textContent!==f)$('#sfault').textContent=f;
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)moveDots(dt);
+  acc2+=dt;if(acc2>=0.1){acc2=0;drawS();liveVals()}
+ }
+ requestAnimationFrame(frame);
+}
+
+/* ---------- Navigation ---------- */
+function updSteps(){
+ const done={experiment:S.meas.filter(m=>!m.t).length>=6&&S.meas.some(m=>m.t),auswerten:QS.every(q=>S.q[q.id]===q.c),regelkreis:S.loopOk,simulation:TASKS.every(t=>S.tasks[t.id]?.done)};
+ $$('#steps button').forEach(b=>{b.classList.toggle('ok',!!done[b.dataset.s]);b.setAttribute('aria-current',b.dataset.s===S.st)});
+}
+function show(st){
+ if(!TB[st])st='experiment';S.st=st;$$('.station').forEach(s=>s.classList.toggle('on',s.id==='st-'+st));updSteps();save();
+ if(st==='experiment')drawM();if(st==='regelkreis')renderModel();if(st==='simulation')drawS();
+}
+$('#steps').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){location.hash=b.dataset.s;show(b.dataset.s)}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){location.hash=b.dataset.go;show(b.dataset.go);scrollTo(0,0)}});
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+let armed=false;
+$('#resetall').addEventListener('click',e=>{if(!armed){armed=true;e.target.textContent='Wirklich alles löschen? Nochmal klicken';setTimeout(()=>{armed=false;e.target.textContent='Alles zurücksetzen'},4000);return}
+ armed=false;e.target.textContent='Alles zurücksetzen';S=fresh();save();boot()});
+
+function boot(){
+ setLab(lab.L);setSim(sim.L);
+ for(const t in S.tasks)if(S.tasks[t].running)S.tasks[t].running=false;
+ renderMeas();labTutor(false);renderQs();if(!QS.every(q=>S.q[q.id]===q.c))say('auswerten',TB.auswerten);
+ if(!S.model)S.model={nodes:{},edges:[]};marks={};marksE={};renderModel();renderHelps();if(!S.loopOk)say('regelkreis',TB.regelkreis);else say('regelkreis','Dein Regelkreis ist fertig und richtig. Teste ihn in Station 4!');
+ renderSimLock();renderTasks();
+ show(location.hash.slice(1)||S.st||'experiment');
+}
+function start(d){
+ try{const ls=JSON.parse(localStorage.getItem('pupillenlabor-v2')||'null');if(ls)Object.assign(S,ls)}catch(e){}
+ if(d&&d.meas)Object.assign(S,d);
+ boot();requestAnimationFrame(t=>{last=t;requestAnimationFrame(frame)});
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
